@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+*.exe
+*.db
+*.db-journal
+captures/
+onehome_url.txt
+.env

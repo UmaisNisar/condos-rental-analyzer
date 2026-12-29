@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Condos.ca Rental Analyzer</title>
+<style>
+  :root{--bg:#0f1420;--panel:#171d2b;--panel2:#1e2536;--border:#2a3244;--text:#e6eaf2;
+    --muted:#8b95a8;--accent:#3b82f6;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);font-size:13.5px;}
+  header{padding:14px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;
+    gap:12px;background:var(--panel);position:sticky;top:0;z-index:20;}
+  header h1{font-size:17px;margin:0;font-weight:650;}
+  .muted{color:var(--muted);}
+  .wrap{max-width:1360px;margin:0 auto;padding:18px 22px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  label.lbl{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+  input,select,textarea{background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:9px 11px;font-size:13.5px;outline:none;font-family:inherit;}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+  #url{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;}
+  button{border:none;border-radius:8px;padding:10px 16px;font-size:13.5px;font-weight:650;cursor:pointer;
+    color:#fff;transition:filter .15s;}
+  button:hover{filter:brightness(1.12);} button:disabled{opacity:.45;cursor:not-allowed;}
+  .b-go{background:var(--accent);} .b-good{background:var(--good);}
+  .b-ghost{background:var(--panel2);border:1px solid var(--border);color:var(--text);}
+  .b-sm{padding:7px 12px;font-size:12.5px;}
+  .hint{margin-top:9px;color:var(--muted);font-size:12px;line-height:1.6;}
+  .hint a{color:var(--accent);cursor:pointer;text-decoration:none;}
+  .hint a:hover{text-decoration:underline;}
+  .prog{margin-top:10px;font-size:12.5px;color:var(--muted);font-family:ui-monospace,Consolas,monospace;
+    min-height:17px;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px;}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+  .stat .v{font-size:20px;font-weight:700;} .stat .k{font-size:11px;color:var(--muted);margin-top:2px;}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px;}
+  .toolbar input,.toolbar select{padding:7px 10px;}
+  .chk{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;}
+  .pill{font-size:12px;color:var(--muted);}
+  .tablewrap{margin-top:14px;background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    overflow:auto;max-height:68vh;}
+  table{width:100%;border-collapse:collapse;white-space:nowrap;}
+  th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--border);}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);position:sticky;top:0;
+    background:var(--panel2);cursor:pointer;user-select:none;z-index:5;}
+  th:hover{color:var(--text);} th .arrow{opacity:.6;font-size:9px;}
+  tbody tr:hover{background:var(--panel2);}
+  td.rent{font-weight:700;}
+  td a{color:var(--accent);text-decoration:none;} td a:hover{text-decoration:underline;}
+  .thumb{width:56px;height:42px;object-fit:cover;border-radius:6px;background:var(--panel2);display:block;}
+  .deal{font-weight:700;padding:2px 7px;border-radius:6px;font-size:12px;display:inline-block;cursor:pointer;}
+  .deal:hover{outline:1px solid var(--border);}
+  .deal.good{background:rgba(34,197,94,.18);color:#5ee08a;} .deal.bad{background:rgba(239,68,68,.16);color:#ff8a8a;}
+  .deal.mid{color:var(--muted);}
+  .badge{font-size:10px;padding:1px 5px;border-radius:5px;margin-left:4px;font-weight:700;}
+  .badge.new{background:var(--accent);color:#fff;} .badge.stale{background:var(--warn);color:#111;}
+  .badge.outlier{background:rgba(239,68,68,.18);color:#ff8a8a;}
+  .inc{font-size:10px;padding:1px 5px;border-radius:5px;margin-right:3px;background:var(--panel2);
+    border:1px solid var(--border);color:var(--muted);}
+  .inc.on{background:rgba(34,197,94,.15);color:#5ee08a;border-color:transparent;}
+  .approx{color:var(--muted);font-size:10px;margin-left:2px;}
+  .empty{padding:36px;text-align:center;color:var(--muted);}
+  details.section{margin-top:16px;}
+  details.section>summary{cursor:pointer;font-weight:650;padding:10px 14px;background:var(--panel);
+    border:1px solid var(--border);border-radius:10px;list-style:none;}
+  details.section>summary::-webkit-details-marker{display:none;}
+  details.section>summary::before{content:"▸ ";color:var(--muted);}
+  details.section[open]>summary::before{content:"▾ ";}
+  .section-body{padding:14px;background:var(--panel);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;}
+  .mtable{width:100%;border-collapse:collapse;white-space:nowrap;}
+  .mtable th,.mtable td{padding:6px 10px;border-bottom:1px solid var(--border);text-align:left;}
+  .scatter{border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-top:12px;}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;
+    justify-content:center;z-index:60;}
+  .modal-box{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px 22px;
+    max-width:480px;width:92%;position:relative;max-height:86vh;overflow:auto;}
+  .modal-x{position:absolute;top:8px;right:10px;background:none;color:var(--muted);font-size:22px;line-height:1;padding:2px 8px;}
+  .modal-box h3{margin:0 0 4px;font-size:16px;}
+  .verdict{font-weight:700;font-size:15px;margin:6px 0 12px;}
+  .verdict.good{color:#5ee08a;} .verdict.bad{color:#ff8a8a;} .verdict.mid{color:var(--muted);}
+  .erow{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--border);}
+  .erow .k{color:var(--muted);} .erow .v{font-weight:600;text-align:right;white-space:normal;}
+  .enote{color:var(--muted);font-size:12px;margin-top:12px;line-height:1.5;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Condos.ca Rental Analyzer</h1>
+  <span class="muted" id="headline">Paste a condos.ca search URL, or load the demo</span>
+</header>
+
+<div class="wrap">
+  <!-- ===== URL INPUT ===== -->
+  <div class="card">
+    <div class="field" style="width:100%">
+      <label class="lbl">Condos.ca search URL</label>
+      <input id="url" placeholder="https://condos.ca/toronto?mode=Rent&amp;beds=2-2&amp;bathrooms=2…">
+    </div>
+    <div class="hint">
+      Set up the search on condos.ca with the filters you want, then copy the address bar and paste it here.
+      Every page of results gets fetched. <a id="useExample">Use an example →</a>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field"><label class="lbl">Label (optional)</label>
+        <input id="label" placeholder="e.g. Downtown 2BR" style="width:200px"></div>
+      <div class="field"><label class="lbl">Load a past scrape</label>
+        <select id="runs" style="width:280px"><option value="">— history —</option></select></div>
+      <button class="b-go" id="go">Scrape</button>
+      <button class="b-ghost" id="demo">Load demo data</button>
+      <span class="pill" id="msg"></span>
+    </div>
+    <div class="prog" id="prog"></div>
+  </div>
+
+  <!-- ===== STATS ===== -->
+  <div class="stats">
+    <div class="stat"><div class="v" id="s-count">0</div><div class="k">Rentals</div></div>
+    <div class="stat"><div class="v" id="s-deals">0</div><div class="k">Good deals</div></div>
+    <div class="stat"><div class="v" id="s-min">—</div><div class="k">Cheapest</div></div>
+    <div class="stat"><div class="v" id="s-med">—</div><div class="k">Median rent</div></div>
+    <div class="stat"><div class="v" id="s-psf">—</div><div class="k">Median $/sqft</div></div>
+    <div class="stat"><div class="v" id="s-max">—</div><div class="k">Priciest</div></div>
+  </div>
+
+  <!-- ===== FILTERS ===== -->
+  <div class="toolbar">
+    <input id="search" placeholder="Text filter…" style="min-width:170px">
+    <input id="fBeds" type="number" placeholder="Min beds" style="width:96px" step="1">
+    <input id="fBaths" type="number" placeholder="Min baths" style="width:96px" step="1">
+    <input id="fSqft" type="number" placeholder="Min sqft" style="width:96px">
+    <input id="fRent" type="number" placeholder="Max rent" style="width:110px">
+    <label class="chk"><input type="checkbox" id="fPark"> Parking</label>
+    <label class="chk"><input type="checkbox" id="fLocker"> Locker</label>
+    <label class="chk"><input type="checkbox" id="fDealsOnly"> Good deals only</label>
+    <label class="chk"><input type="checkbox" id="fNoOutlier" checked> Hide outliers</label>
+    <span class="pill" id="shown"></span>
+  </div>
+
+  <!-- ===== SHORTLIST ===== -->
+  <div class="toolbar">
+    <span class="lbl" style="text-transform:none">Shortlist:</span>
+    <select id="client"><option value="">— select list —</option></select>
+    <input id="newClient" placeholder="+ new list name" style="width:150px">
+    <button class="b-ghost b-sm" id="addClient">Add list</button>
+    <button class="b-good b-sm" id="addSelected">Add checked</button>
+    <button class="b-ghost b-sm" id="viewShortlist">View (<span id="slCount">0</span>)</button>
+    <button class="b-ghost b-sm" id="report">Open report</button>
+    <button class="b-ghost b-sm" id="copyWa">Copy list</button>
+    <button class="b-ghost b-sm" id="exportCsv">Export CSV</button>
+    <span class="pill" id="slMsg"></span>
+  </div>
+
+  <!-- ===== ANALYTICS ===== -->
+  <details class="section" id="marketSec">
+    <summary>Market analytics</summary>
+    <div class="section-body">
+      <div id="marketTables"></div>
+      <div class="muted" style="margin-top:10px;font-size:12px">Sqft vs rent — green = below-market, red = above-market</div>
+      <svg id="scatter" class="scatter" width="100%" height="260" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
+    </div>
+  </details>
+
+  <!-- ===== TABLE ===== -->
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th style="cursor:default"><input type="checkbox" id="checkAll"></th>
+        <th style="cursor:default">Photo</th>
+        <th data-k="_delta">Deal <span class="arrow"></span></th>
+        <th data-k="rent">Rent <span class="arrow">▲</span></th>
+        <th data-k="_psf">$/sqft <span class="arrow"></span></th>
+        <th data-k="beds">Bed <span class="arrow"></span></th>
+        <th data-k="baths">Bath <span class="arrow"></span></th>
+        <th data-k="sqft">Sqft <span class="arrow"></span></th>
+        <th data-k="property_type">Type <span class="arrow"></span></th>
+        <th data-k="address">Address <span class="arrow"></span></th>
+        <th data-k="neighborhood">Neighbourhood <span class="arrow"></span></th>
+        <th data-k="available">Available <span class="arrow"></span></th>
+        <th data-k="days_on_market">DOM <span class="arrow"></span></th>
+        <th style="cursor:default">Incl.</th>
+        <th style="cursor:default">Link</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty">No rentals yet — paste a condos.ca search URL and hit Scrape, or load the demo.</div>
+  </div>
+</div>
+
+<div id="modal" class="modal-overlay" style="display:none">
+  <div class="modal-box"><button class="modal-x" id="modalX">×</button><div id="modalBody"></div></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+let rows=[], sortKey="rent", sortDir=1, newIds=new Set();
+const STALE_DAYS=30, DEAL_THRESH=150, OUTLIER_Z=3.5;
+const EXAMPLE="https://condos.ca/toronto?mode=Rent&neighbourhood_id=752,753,761,751,747,746"
+  +"&beds=2-2,2.1-2.9&bathrooms=2&parking_spots_min=1&has_locker=1";
+// value ($/mo) of what's bundled in — used to compute "effective rent"
+const INCL={parking:175, locker:45, furnished:150};
+
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}},
+          set(k,v){localStorage.setItem(k,JSON.stringify(v));}};
+let shortlists=LS.get("cd_shortlists",{});
+
+const money=n=>n==null?"—":"$"+Math.round(n).toLocaleString();
+const num=n=>n==null?"":Number(n).toLocaleString();
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);const m=Math.floor(s.length/2);
+  return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const bedLabel=r=>r.beds==null?"":(r.beds+(r.beds_plus?"+"+r.beds_plus:""));
+// a den is worth something, but not a bedroom
+const bedWeight=r=>r.beds==null?null:r.beds+(r.beds_plus||0)*0.5;
+
+/* ---- effective rent: discount the headline rent by what's bundled in ---- */
+function effRent(r){
+  if(r.rent==null) return null;
+  let e=r.rent;
+  if(r.parking_included) e-=INCL.parking;
+  if(r.locker)          e-=INCL.locker;
+  if(r.furnished)       e-=INCL.furnished;
+  return e;
+}
+
+/* ================= OUTLIERS ================= */
+function madFlags(vals){const med=median(vals);const mad=median(vals.map(v=>Math.abs(v-med)));return{med,mad};}
+function flagOutliers(list){
+  const g={}; for(const r of list){ if(r.rent==null)continue;
+    const k=r.property_type||"—"; (g[k]=g[k]||[]).push(r.rent); }
+  const all=list.map(r=>r.rent).filter(v=>v!=null);
+  const gl=all.length?madFlags(all):{med:null,mad:0};
+  for(const r of list){
+    r._outlier=false; r._z=0; r._outlierReasons=[];
+    if(r.rent==null) continue;
+    const grp=g[r.property_type||"—"]||[];
+    let {med,mad}=grp.length>=5?madFlags(grp):gl;
+    if(!mad){med=gl.med;mad=gl.mad;}
+    if(mad){ const z=0.6745*(r.rent-med)/mad; r._z=+z.toFixed(2);
+      if(Math.abs(z)>OUTLIER_Z){r._outlier=true;r._outlierReasons.push("rent");} }
+    // sanity: impossible rent, or absurd $/sqft (mislabeled / placeholder)
+    const psf=(r.sqft&&r.rent!=null)?r.rent/r.sqft:null;
+    if(r.rent!=null && (r.rent<600 || r.rent>25000 || (psf!=null&&(psf<0.4||psf>15)))){
+      r._outlier=true; if(!r._outlierReasons.includes("rent")) r._outlierReasons.push("implausible"); }
+  }
+}
+
+/* ================= DEAL SCORE ================= */
+function gaussSolve(A,b){const n=A.length;const M=A.map((row,i)=>row.concat(b[i]));
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    if(Math.abs(M[p][c])<1e-9)return null;[M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}
+  return M.map((r,i)=>r[n]/r[i]);}
+function fitRent(sub){ // effRent ~ 1 + beds + baths + sqft
+  const X=[],Y=[];
+  for(const r of sub){ const e=effRent(r), b=bedWeight(r);
+    if(b==null||r.baths==null||r.sqft==null||e==null) continue;
+    X.push([1,b,r.baths,r.sqft/100]); Y.push(e); }
+  if(X.length<6) return null;
+  const p=4, XtX=Array.from({length:p},()=>Array(p).fill(0)), Xty=Array(p).fill(0);
+  for(let i=0;i<X.length;i++)for(let a=0;a<p;a++){Xty[a]+=X[i][a]*Y[i];for(let b=0;b<p;b++)XtX[a][b]+=X[i][a]*X[i][b];}
+  for(let a=0;a<p;a++)XtX[a][a]+=1;
+  const beta=gaussSolve(XtX,Xty); if(!beta)return null;
+  return r=>{const b=bedWeight(r);
+    return (b==null||r.baths==null||r.sqft==null)?null:beta[0]+beta[1]*b+beta[2]*r.baths+beta[3]*r.sqft/100;};
+}
+function computeDeals(list){
+  const clean=list.filter(r=>!r._outlier);
+  const global=fitRent(clean);
+  // Neighbourhood is the strongest rent driver here, so prefer a per-hood fit.
+  const byHood={}, hoodFit={}, hoodMed={};
+  for(const r of clean){ if(effRent(r)==null)continue;
+    const k=r.neighborhood||"—"; (byHood[k]=byHood[k]||[]).push(r); }
+  for(const h in byHood){ hoodFit[h]=byHood[h].length>=10?fitRent(byHood[h]):null;
+    hoodMed[h]=median(byHood[h].map(effRent).filter(v=>v!=null)); }
+  const overallMed=median(clean.map(effRent).filter(v=>v!=null));
+  for(const r of list){
+    r._effRent=effRent(r);
+    r._psf=(r.sqft&&r.rent!=null)?+(r.rent/r.sqft).toFixed(2):null;
+    r._perBed=(r.beds>=1&&r.rent!=null)?Math.round(r.rent/r.beds):null;
+    r._expected=null; r._delta=null; r._method=""; r._basis="";
+    if(r._effRent==null){ r._score="mid"; r._basis="No rent on this listing, so it can't be scored."; continue; }
+    let exp=null; const h=r.neighborhood||"—";
+    if(hoodFit[h]){ exp=hoodFit[h](r); r._method="hood-fit";
+      r._basis=`Expected rent from a fit of rent vs beds/baths/sqft across ${byHood[h].length} listings in ${h}.`; }
+    if(exp==null && global){ exp=global(r); r._method="global-fit";
+      r._basis=`Expected rent from a fit of rent vs beds/baths/sqft across all ${clean.length} listings in this search.`; }
+    if(exp==null){ const hm=hoodMed[h];
+      if(hm!=null){ exp=hm; r._method="hood-median"; r._basis=`Expected rent = median of ${h} listings (too few to fit).`; }
+      else if(overallMed!=null){ exp=overallMed; r._method="overall-median"; r._basis=`Expected rent = overall median (too few comparable units).`; } }
+    if(exp==null){ r._score="mid"; r._basis="Not enough comparable listings to estimate a market rent."; continue; }
+    r._expected=Math.round(exp);
+    r._delta=Math.round(r._effRent-exp);   // negative = cheaper than market = good
+    r._score=r._delta<=-DEAL_THRESH?"good":(r._delta>=DEAL_THRESH?"bad":"mid");
+  }
+}
+
+/* ================= FILTERS ================= */
+function passFilters(r){
+  const q=$("#search").value.trim().toLowerCase();
+  if(q && ![r.address,r.city,r.neighborhood,r.property_type,r.exposure,r.brokerage]
+        .some(v=>(v??"").toString().toLowerCase().includes(q))) return false;
+  if(+$("#fBeds").value && (r.beds==null||r.beds<+$("#fBeds").value)) return false;
+  if(+$("#fBaths").value && (r.baths==null||r.baths<+$("#fBaths").value)) return false;
+  if(+$("#fSqft").value && (r.sqft==null||r.sqft<+$("#fSqft").value)) return false;
+  if(+$("#fRent").value && (r.rent==null||r.rent>+$("#fRent").value)) return false;
+  if($("#fPark").checked && !r.parking_included) return false;
+  if($("#fLocker").checked && !r.locker) return false;
+  if($("#fDealsOnly").checked && r._score!=="good") return false;
+  if($("#fNoOutlier").checked && r._outlier) return false;
+  return true;
+}
+
+/* ================= RENDER ================= */
+function currentView(){
+  let v=rows.filter(passFilters);
+  v.sort((a,b)=>{let x=a[sortKey],y=b[sortKey];
+    if(x==null)x=sortDir===1?Infinity:-Infinity; if(y==null)y=sortDir===1?Infinity:-Infinity;
+    if(typeof x==="string")return sortDir*x.localeCompare(y); return sortDir*(x-y);});
+  return v;
+}
+function render(){
+  flagOutliers(rows); computeDeals(rows);
+  const view=currentView(); const slIds=selectedIds();
+  $("#tbody").innerHTML=view.map(r=>{
+    const dcls=r._score||"mid";
+    const dtxt=r._delta==null?"~":(r._delta<=0?"−"+money(Math.abs(r._delta)).slice(1):"+"+money(r._delta).slice(1));
+    const badges=(newIds.has(r.listing_id)?'<span class="badge new">NEW</span>':'')
+      +(r._outlier?'<span class="badge outlier">outlier</span>':'')
+      +(r.days_on_market!=null&&r.days_on_market>=STALE_DAYS?`<span class="badge stale">${r.days_on_market}d</span>`:'');
+    const incMeta=[["P",r.parking_included,r.parking_spots>1?`${r.parking_spots} parking spots`:"Parking included"],
+                   ["L",r.locker,"Locker"],
+                   ["B",r.balcony,"Balcony"],
+                   ["F",r.furnished,"Furnished"]];
+    const inc=incMeta.map(([ch,on,label])=>
+      `<span class="inc ${on?'on':''}" title="${label}${on?'':' — no'}">${ch}</span>`).join("");
+    const checked=slIds.has(r.listing_id)?"checked":"";
+    return `<tr>
+      <td><input type="checkbox" class="rowchk" data-id="${r.listing_id}" ${checked}></td>
+      <td>${r.image_url?`<img class="thumb" loading="lazy" src="/img?u=${encodeURIComponent(r.image_url)}" onerror="this.style.visibility='hidden'">`:''}</td>
+      <td><span class="deal ${dcls}" data-id="${r.listing_id}" title="Click for details">${dtxt}</span></td>
+      <td class="rent">${money(r.rent)}</td>
+      <td>${r._psf!=null?"$"+r._psf:""}</td>
+      <td>${bedLabel(r)}</td>
+      <td>${r.baths??""}</td>
+      <td>${r.sqft!=null?num(r.sqft)+(r.sqft_exact?"":'<span class="approx" title="Feed gives a range; this is the midpoint">~</span>'):""}</td>
+      <td>${r.property_type??""}${badges}</td>
+      <td title="${(r.address||'').replace(/"/g,'&quot;')}">${r.address??""}</td>
+      <td>${r.neighborhood??""}</td>
+      <td>${r.available??""}</td>
+      <td>${r.days_on_market!=null?r.days_on_market+"d":""}</td>
+      <td>${inc}</td>
+      <td>${r.url?`<a href="${r.url}" target="_blank" rel="noopener">open ↗</a>`:""}</td>
+    </tr>`;}).join("");
+  $("#empty").style.display=view.length?"none":"block";
+  const nOut=rows.filter(r=>r._outlier).length;
+  const outNote=($("#fNoOutlier").checked&&nOut)?` · ${nOut} outlier${nOut>1?"s":""} hidden`:"";
+  $("#shown").textContent=(view.length!==rows.length?`${view.length} of ${rows.length} shown`:`${rows.length} rentals`)+outNote;
+  $("#checkAll").checked=false;
+  updateStats(); renderMarket();
+}
+function updateStats(){
+  const clean=rows.filter(r=>!r._outlier);
+  $("#s-count").textContent=rows.length;
+  $("#s-deals").textContent=clean.filter(r=>r._score==="good").length;
+  const rent=clean.map(r=>r.rent).filter(v=>v!=null);
+  const psf=clean.map(r=>r._psf).filter(v=>v!=null);
+  $("#s-min").textContent=rent.length?money(Math.min(...rent)):"—";
+  $("#s-max").textContent=rent.length?money(Math.max(...rent)):"—";
+  $("#s-med").textContent=rent.length?money(median(rent)):"—";
+  $("#s-psf").textContent=psf.length?"$"+median(psf).toFixed(2):"—";
+}
+
+/* ================= ANALYTICS ================= */
+function renderMarket(){
+  const byH={};
+  for(const r of rows){ if(r.rent==null||r._outlier)continue; (byH[r.neighborhood||"—"]=byH[r.neighborhood||"—"]||[]).push(r); }
+  const tr=Object.entries(byH).map(([k,a])=>{const rent=a.map(r=>r.rent);const psf=a.map(r=>r._psf).filter(v=>v!=null);
+    return{t:k,n:a.length,med:median(rent),psf:psf.length?median(psf):null,min:Math.min(...rent),max:Math.max(...rent)};})
+    .sort((a,b)=>b.n-a.n);
+  $("#marketTables").innerHTML=`<table class="mtable"><thead><tr><th>Neighbourhood</th><th>#</th><th>Median rent</th>
+    <th>Median $/sqft</th><th>Min</th><th>Max</th></tr></thead><tbody>
+    ${tr.map(r=>`<tr><td>${r.t}</td><td>${r.n}</td><td>${money(r.med)}</td>
+      <td>${r.psf!=null?"$"+r.psf.toFixed(2):"—"}</td><td>${money(r.min)}</td><td>${money(r.max)}</td></tr>`).join("")}
+    </tbody></table>`;
+  const pts=rows.filter(r=>r.sqft!=null&&r.rent!=null&&!r._outlier);
+  const svg=$("#scatter"),W=720,H=260,pad=44;
+  if(!pts.length){svg.innerHTML="";return;}
+  const xs=pts.map(r=>r.sqft),ys=pts.map(r=>r.rent);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const sx=v=>pad+(W-2*pad)*((v-xmin)/((xmax-xmin)||1)), sy=v=>H-pad-(H-2*pad)*((v-ymin)/((ymax-ymin)||1));
+  const col={good:"#5ee08a",bad:"#ff8a8a",mid:"#8b95a8"};
+  let s=`<line x1="${pad}" y1="${H-pad}" x2="${W-pad}" y2="${H-pad}" stroke="#2a3244"/>
+    <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H-pad}" stroke="#2a3244"/>
+    <text x="${W/2}" y="${H-8}" fill="#8b95a8" font-size="11" text-anchor="middle">sqft →</text>
+    <text x="12" y="${H/2}" fill="#8b95a8" font-size="11" text-anchor="middle" transform="rotate(-90 12 ${H/2})">rent →</text>`;
+  for(const r of pts) s+=`<circle cx="${sx(r.sqft).toFixed(1)}" cy="${sy(r.rent).toFixed(1)}" r="4" fill="${col[r._score||'mid']}" opacity="0.85"/>`;
+  svg.innerHTML=s;
+}
+
+/* ================= DEAL EXPLANATION ================= */
+function showDeal(r){
+  const verdict=r._score==="good"?"Good deal — below market":r._score==="bad"?"Pricey — above market":
+    (r._delta==null?"Not scored":"Fair — around market");
+  const html=[]; const add=(k,v)=>html.push(`<div class="erow"><span class="k">${k}</span><span class="v">${v}</span></div>`);
+  add("Asking rent", money(r.rent));
+  const incl=[]; if(r.parking_included)incl.push("parking −"+money(INCL.parking).slice(1));
+  if(r.locker)incl.push("locker −"+money(INCL.locker).slice(1));
+  if(r.furnished)incl.push("furnished −"+money(INCL.furnished).slice(1));
+  if(incl.length) add("Included value", incl.join(", "));
+  if(r._effRent!=null && r._effRent!==r.rent) add("Effective rent", money(r._effRent));
+  if(r._expected!=null){ add("Expected (market)", money(r._expected));
+    const d=r._delta; add("Vs. market", `${d<0?"−":"+"}${money(Math.abs(d)).slice(1)} ${d<0?"below":"above"}`); }
+  if(r._psf!=null) add("$ / sqft", "$"+r._psf+(r.sqft_exact?"":" (sqft is a range midpoint)"));
+  if(r._perBed!=null) add("$ / bedroom", money(r._perBed));
+  add("Unit", `${bedLabel(r)||"?"} bed · ${r.baths??"?"} bath · ${r.sqft!=null?num(r.sqft)+" sqft":"sqft n/a"} · ${r.property_type||""}`);
+  if(r.exposure) add("Exposure", r.exposure);
+  if(r.building_age) add("Building age", r.building_age+" yrs");
+  if(r.available) add("Available", r.available);
+  if(r.days_on_market!=null) add("Days on market", r.days_on_market);
+  if(r.pets&&r.pets!=="Unknown") add("Pets", r.pets);
+  if(r.brokerage) add("Brokerage", r.brokerage);
+  if(r.amenities&&r.amenities.length) add("Amenities", r.amenities.slice(0,8).join(", "));
+  if(r._outlier) add("Note", `Flagged as ${r._outlierReasons.join(" & ")} outlier`);
+  let note=r._basis||"";
+  if(incl.length)
+    note+=` Effective rent discounts the asking rent by the value of what's bundled in, so a unit with parking and a locker scores better than a bare one at the same price.`;
+  note+=` A unit is <b style="color:#5ee08a">good</b> when it's ${money(DEAL_THRESH).slice(1)}+/mo below expected, <b style="color:#ff8a8a">pricey</b> when ${money(DEAL_THRESH).slice(1)}+ above.`;
+  if(r._outlier) note+=` Outliers are excluded from the market baseline so they don't skew other units' scores.`;
+  $("#modalBody").innerHTML=`<h3>${r.address||r.property_type||"Listing"}</h3>
+    <div class="verdict ${r._score||'mid'}">${verdict}</div>${html.join("")}<div class="enote">${note}</div>`;
+  $("#modal").style.display="flex";
+}
+function closeModal(){$("#modal").style.display="none";}
+
+/* ================= SHORTLISTS ================= */
+function refreshClients(){const sel=$("#client");const cur=sel.value;
+  sel.innerHTML='<option value="">— select list —</option>'+Object.keys(shortlists).map(c=>`<option ${c===cur?"selected":""}>${c}</option>`).join("");
+  updateSlCount();}
+function selectedIds(){return new Set((shortlists[$("#client").value]||[]).map(x=>x.listing_id));}
+function updateSlCount(){$("#slCount").textContent=(shortlists[$("#client").value]||[]).length;}
+function checkedIds(){return $$(".rowchk:checked").map(c=>c.dataset.id);}
+function shortlistRows(){return shortlists[$("#client").value]||[];}
+let slT; function slMsg(m){$("#slMsg").textContent=m;clearTimeout(slT);slT=setTimeout(()=>$("#slMsg").textContent="",4500);}
+
+function buildReport(client,list){
+  const row=r=>`<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #ddd">
+    ${r.image_url?`<img src="${r.image_url}" style="width:150px;height:112px;object-fit:cover;border-radius:8px">`:""}
+    <div style="flex:1"><div style="font-size:17px;font-weight:700">${money(r.rent)}/mo — ${r.property_type||""}</div>
+    <div style="color:#444;margin:4px 0">${bedLabel(r)||"?"} bed · ${r.baths??"?"} bath · ${r.sqft!=null?num(r.sqft)+" sqft":""}
+      ${r.parking_included?" · parking":""}${r.locker?" · locker":""}</div>
+    <div style="color:#444">${r.address||""} · ${[r.neighborhood,r.city].filter(Boolean).join(", ")}</div>
+    ${r.available?`<div style="color:#666;font-size:13px">Available ${r.available}</div>`:""}
+    <div style="margin-top:4px"><a href="${r.url}">${r.url}</a></div></div></div>`;
+  return `<html><head><meta charset="utf-8"><title>Rentals — ${client}</title></head>
+   <body style="font-family:Arial,sans-serif;max-width:760px;margin:24px auto;color:#111">
+   <h1 style="margin:0">Rental options — ${client||"shortlist"}</h1>
+   <div style="color:#666;margin:6px 0 14px">${list.length} listings · ${new Date().toLocaleDateString()}</div>
+   <button onclick="window.print()" style="padding:8px 16px;margin-bottom:12px">Print / Save PDF</button>
+   ${list.map(row).join("")}</body></html>`;
+}
+
+/* ================= SCRAPE ================= */
+async function doScrape(){
+  const url=$("#url").value.trim();
+  if(!url){ slMsg("Paste a condos.ca search URL first"); return; }
+  $("#go").disabled=true; $("#msg").textContent="Scraping…"; $("#prog").textContent="";
+  try{
+    const res=await fetch("/scrape",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url, label:$("#label").value})});
+    // NDJSON: one JSON object per line, streamed as the scrape progresses
+    const reader=res.body.getReader(), dec=new TextDecoder();
+    let buf="", final=null, err=null;
+    for(;;){
+      const {value,done}=await reader.read(); if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split("\n"); buf=lines.pop();
+      for(const line of lines){
+        if(!line.trim()) continue;
+        let m; try{ m=JSON.parse(line); }catch{ continue; }
+        if(m.progress) $("#prog").textContent=m.progress;
+        if(m.error) err=m.error;
+        if(m.done) final=m;
+      }
+    }
+    if(err){ $("#prog").textContent=""; slMsg(err); return; }
+    if(!final){ slMsg("The scrape ended without returning results."); return; }
+    newIds=new Set(final.new_ids||[]);
+    const m=final.meta||{};
+    const extra=(m.reported_total&&m.reported_total>final.count)
+      ? ` (condos.ca reported ${m.reported_total})` : "";
+    loadRows(final.listings||[], `${final.count} rentals from ${m.pages||1} page${m.pages>1?"s":""}${extra}`);
+    $("#prog").textContent=newIds.size?`${newIds.size} new since the last scrape of this search`:"";
+    loadRuns();
+  }catch(e){ $("#prog").textContent=""; slMsg(await describeFailure(e)); }
+  finally{ $("#go").disabled=false; $("#msg").textContent=""; }
+}
+/* A dead server and a broken scrape both surface as TypeError here, and the
+   raw message ("Failed to fetch") says nothing useful. Ask the server whether
+   it's alive to tell the two apart. */
+async function describeFailure(e){
+  try{ await fetch("/runs",{cache:"no-store"}); }
+  catch{ return "Lost the connection to this app — the window running app.py has closed. "
+               +"Start it again, then retry."; }
+  return "Failed: "+(e && e.message ? e.message : e);
+}
+function loadRows(list, headline){
+  rows=list||[];
+  $("#headline").textContent=headline||`${rows.length} rentals`;
+  render();
+}
+async function loadDemo(){
+  const data=await (await fetch("/demo")).json();
+  newIds=new Set();
+  loadRows(data.listings, `Demo data — ${data.count} rentals`); slMsg("Loaded demo data");
+}
+
+/* ================= RUN HISTORY ================= */
+async function loadRuns(){
+  try{ const list=await (await fetch("/runs")).json();
+    $("#runs").innerHTML='<option value="">— history —</option>'+
+      list.map(r=>`<option value="${r.id}">#${r.id} · ${r.created_at} · ${r.label} (${r.count})</option>`).join("");
+  }catch{}
+}
+async function loadRun(id){ const r=await (await fetch(`/runs/${id}`)).json();
+  newIds=new Set();
+  if(r.url) $("#url").value=r.url;
+  loadRows(r.listings||[], `Loaded scrape #${r.id} — ${(r.listings||[]).length} rentals (${r.created_at})`); }
+
+/* ================= EXPORT ================= */
+function exportCsv(){
+  const view=currentView(); if(!view.length){slMsg("Nothing to export");return;}
+  const cols=["listing_id","rent","_delta","_expected","_psf","beds","beds_plus","baths","sqft",
+    "parking_spots","locker","balcony","furnished","property_type","address","neighborhood",
+    "available","days_on_market","exposure","building_age","brokerage","url"];
+  const esc=v=>{v=(v==null?"":String(v));return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const csv=[cols.join(",")].concat(view.map(r=>cols.map(c=>esc(r[c])).join(","))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="condos_rentals.csv";a.click(); slMsg("Exported "+view.length+" rows");
+}
+
+/* ================= WIRE-UP ================= */
+$("#go").onclick=doScrape;
+$("#demo").onclick=loadDemo;
+$("#url").addEventListener("keydown",e=>{if(e.key==="Enter")doScrape();});
+$("#useExample").onclick=()=>{$("#url").value=EXAMPLE;slMsg("Example loaded — hit Scrape");};
+["#search","#fBeds","#fBaths","#fSqft","#fRent"].forEach(s=>$(s).oninput=render);
+["#fDealsOnly","#fNoOutlier","#fPark","#fLocker"].forEach(s=>$(s).onchange=render);
+$("#checkAll").onchange=e=>$$(".rowchk").forEach(c=>c.checked=e.target.checked);
+$$("th[data-k]").forEach(th=>th.onclick=()=>{const k=th.dataset.k;
+  if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1;}
+  $$("th .arrow").forEach(a=>a.textContent=""); th.querySelector(".arrow").textContent=sortDir===1?"▲":"▼"; render();});
+$("#tbody").addEventListener("click",e=>{const el=e.target.closest(".deal");if(!el)return;
+  const r=rows.find(x=>x.listing_id===el.dataset.id); if(r)showDeal(r);});
+$("#modalX").onclick=closeModal;
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+$("#runs").onchange=e=>{if(e.target.value)loadRun(e.target.value);};
+$("#addClient").onclick=()=>{const n=$("#newClient").value.trim();if(!n)return;
+  if(!shortlists[n])shortlists[n]=[]; LS.set("cd_shortlists",shortlists); $("#newClient").value=""; $("#client").value=n; refreshClients(); render(); slMsg("List '"+n+"' added");};
+$("#client").onchange=()=>{updateSlCount();render();};
+$("#addSelected").onclick=()=>{const c=$("#client").value;if(!c){slMsg("Pick or add a list first");return;}
+  const ids=new Set(checkedIds());if(!ids.size){slMsg("Check some rows first");return;}
+  const list=shortlists[c],have=new Set(list.map(x=>x.listing_id));let n=0;
+  for(const r of rows)if(ids.has(r.listing_id)&&!have.has(r.listing_id)){list.push(r);have.add(r.listing_id);n++;}
+  LS.set("cd_shortlists",shortlists);updateSlCount();render();slMsg("Added "+n+" to "+c);};
+$("#viewShortlist").onclick=()=>{const c=$("#client").value;if(!c){slMsg("Pick a list");return;}
+  loadRows([...shortlists[c]],`Showing shortlist: ${c}`);};
+$("#report").onclick=()=>{const c=$("#client").value,list=shortlistRows();if(!list.length){slMsg("Shortlist empty");return;}
+  const w=window.open("","_blank");w.document.write(buildReport(c,list));w.document.close();};
+$("#copyWa").onclick=()=>{const c=$("#client").value,list=shortlistRows();if(!list.length){slMsg("Shortlist empty");return;}
+  let t=`*Rental options — ${c||"shortlist"}* (${list.length})\n\n`;
+  list.forEach((r,i)=>{t+=`${i+1}. ${money(r.rent)}/mo — ${r.property_type||""}\n   ${bedLabel(r)||"?"}bd/${r.baths??"?"}ba · ${r.sqft!=null?num(r.sqft)+"sqft":""}${r.parking_included?" · parking":""}${r.locker?" · locker":""}\n   ${r.address||""}, ${r.neighborhood||""}\n   ${r.url}\n\n`;});
+  navigator.clipboard.writeText(t).then(()=>slMsg("Copied "+list.length+" to clipboard"),()=>slMsg("Copy failed"));};
+$("#exportCsv").onclick=exportCsv;
+
+(function init(){ refreshClients(); loadRuns(); })();
+</script>
+</body>
+</html>
